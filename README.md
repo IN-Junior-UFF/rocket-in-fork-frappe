@@ -301,13 +301,12 @@ espaçamento) não precisa, mas exige **print antes e depois** no Pull Request.
 
 O Pull Request vai para a branch **`main`**. Uma issue = uma branch = um Pull Request.
 
-**A branch de cada issue já está criada e vinculada a ela** (aparece em *Development*, na lateral da issue, e o
-nome também está no corpo). Você não cria a branch: você a puxa e traz a `main` para dentro dela.
+**A branch é criada na hora em que você começa a issue**, a partir da `main` atual (assim ela não nasce
+desatualizada). Um comando faz tudo: cria a branch com o nome certo, vincula à issue e entra nela.
 
 ```bash
-git fetch origin
-git checkout style/1002-1-login-tela-de-login-com-a-identidade-in   # o nome está na issue
-git merge origin/main                                               # traz o que já entrou na main
+git checkout main && git pull
+.github/helper/comecar_issue.sh 4        # 4 = número da issue
 
 # ...trabalhe...
 
@@ -315,6 +314,8 @@ git add <arquivos>
 git commit -m "style(login): aplica a identidade visual na tela de login"
 git push
 ```
+
+Se a `main` andar enquanto você trabalha, rode `git fetch origin && git merge origin/main` antes de abrir o PR.
 
 Depois abra o Pull Request no GitHub, escreva `Closes #<número da issue>` na descrição e anexe
 os prints de antes e depois.
@@ -349,8 +350,8 @@ Cada grupo de issues pertence a um *Milestone* com o mesmo número.
 
 **Kanban.** O quadro fica em <https://github.com/orgs/IN-Junior-UFF/projects/16> e tem todas as issues, nas
 colunas *Backlog → Sprint Planning → Em andamento → Em revisão → Concluído*. **O cartão se move sozinho**:
-o primeiro `git push` na branch da issue leva para *Em andamento*, abrir o PR leva para *Em revisão* e o merge
-leva para *Concluído*. Para isso funcionar, **use a branch que a issue já traz** e escreva **`Closes #N`** na
+começar a issue (`comecar_issue.sh`) leva para *Em andamento*, abrir o PR leva para *Em revisão* e o merge
+leva para *Concluído*. Para isso funcionar, **crie a branch com `comecar_issue.sh`** e escreva **`Closes #N`** na
 descrição do PR. O passo a passo completo está em [`docs/GUIA-GIT-E-KANBAN.md`](docs/GUIA-GIT-E-KANBAN.md).
 
 ## 9. Problemas comuns

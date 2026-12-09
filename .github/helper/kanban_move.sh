@@ -19,7 +19,7 @@ PROJECT="${KANBAN_PROJECT:-16}"
 # A branch `style/1002-1-login-...` pertence à issue de título `STYLE:1002-1/...`.
 from_branch() {
   local branch="$1"
-  if [[ ! "$branch" =~ ^(style|feat|epico)/([0-9]+(-[0-9]+)?)- ]]; then
+  if [[ ! "$branch" =~ ^(style|feat)/([0-9]+(-[0-9]+)?)- ]]; then
     return 0
   fi
   local kind num prefix

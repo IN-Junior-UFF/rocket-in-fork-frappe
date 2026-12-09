@@ -13,7 +13,7 @@ Este guia mostra como pegar uma issue, trabalhar na branch dela e entregar, de u
 
 | O que você faz | O cartão vai para |
 |---|---|
-| Dá o **primeiro `git push`** na branch da issue | **Em andamento** (se estava em *Backlog* ou *Sprint Planning*) |
+| **Começa a issue** (cria a branch com `comecar_issue.sh`) ou dá o primeiro `git push` nela | **Em andamento** (se estava em *Backlog* ou *Sprint Planning*) |
 | **Abre o Pull Request** (pronto para revisão) | **Em revisão** |
 | Abre o PR como **rascunho** (*Draft*) | continua **Em andamento** |
 | Marca o rascunho como **pronto para revisão** | **Em revisão** |
@@ -22,54 +22,52 @@ Este guia mostra como pegar uma issue, trabalhar na branch dela e entregar, de u
 | A issue é **fechada** de qualquer forma | **Concluído** |
 | A issue é **reaberta** | **Em andamento** |
 
-> O primeiro push só move cartões que ainda estão em *Backlog* ou *Sprint Planning*. Um cartão que já está
+> Começar a issue só move cartões que ainda estão em *Backlog* ou *Sprint Planning*. Um cartão que já está
 > em *Em revisão* ou *Concluído* não volta para trás por causa de um push.
 
 O que liga tudo isso são **duas coisas que você precisa respeitar**:
 
-1. **O nome da branch** (`style/1002-1-login-...`), que já vem pronto na issue.
+1. **O nome da branch** (`style/1002-1-login-...`), que o script `comecar_issue.sh` já gera do jeito certo.
 2. **`Closes #N` na descrição do PR**, com o número da issue.
 
 ---
 
-## 2. Pegando uma issue
+## 2. Escolhendo uma issue
 
 1. Abra o quadro e escolha um cartão **seu** (veja o campo *Assignees*), de preferência o de **menor número**
    (o número é a prioridade) e que esteja em *Backlog* ou *Sprint Planning*.
-2. Abra a issue. A **branch dela já existe**. Você vê o nome em dois lugares:
-   - na lateral direita, em **Development**;
-   - no fim da descrição, na parte **Como entregar**.
-3. Confira se a issue tem **Depende de: #N**. Se a dependência ainda não foi para *Concluído*, comece por ela
+2. Confira se a issue tem **Depende de: #N**. Se a dependência ainda não foi para *Concluído*, comece por ela
    ou combine com o outro dev.
 
-> **Se você não vê a branch em *Development***, crie pelo terminal (passo 3, opção B).
+## 3. Começando: a branch nasce agora, da `main` atual
 
----
+A branch **não é criada antes**. Ela é criada **no momento em que você começa**, a partir da `main` mais
+recente, para nunca nascer desatualizada. Um comando faz tudo (cria a branch com o nome certo, vincula à
+issue e já entra nela):
 
-## 3. Baixando a branch da issue
+```bash
+git checkout main && git pull                    # só para o seu clone estar em dia
+.github/helper/comecar_issue.sh 4                # 4 = número da issue
+```
 
-Você **não cria** a branch. Você baixa a que já existe e traz a `main` para dentro dela.
+Esse comando precisa do `gh` autenticado (`gh auth login`) e ser rodado dentro do clone do projeto. O cartão vai
+para **Em andamento** na hora. A branch aparece na lateral da issue, em **Development**.
 
-**Opção A, a de sempre:**
+Confira onde você está: `git branch --show-current` deve mostrar algo como `style/1002-1-login-tela-de-login-com-a-identidade-in`.
+
+**Alternativa sem o script:** `gh issue develop 4 --name style/1002-1-login-tela-de-login --base main --checkout`.
+O nome tem que seguir **`tipo/número-resumo`** (`style/` ou `feat/`, o número da issue, um resumo), senão o Kanban
+não acha a issue. **Evite o botão *Create a branch* do site**: ele sugere um nome que começa pelo número da issue e
+o Kanban não reconhece.
+
+### E se a `main` andar enquanto eu trabalho?
+
+Branches ficam para trás quando o trabalho demora. Traga a `main` de vez em quando, principalmente antes de abrir o PR:
 
 ```bash
 git fetch origin
-git checkout style/1002-1-login-tela-de-login-com-a-identidade-in   # copie o nome da issue
-git merge origin/main                                               # traz README, manuais e workflows
+git merge origin/main        # resolva conflitos se houver, depois: git push
 ```
-
-**Opção B, pelo `gh` (já cria e vincula a branch, se ela ainda não existir):**
-
-```bash
-gh issue develop 4 --checkout -R IN-Junior-UFF/rocket-in            # 4 = número da issue
-git merge origin/main
-```
-
-Por que o `git merge origin/main`? Porque a branch foi criada antes de a documentação e o workflow do Kanban
-entrarem na `main`. **Sem esse merge, o primeiro push não move o cartão**, porque o workflow não existe na sua
-branch. Faça uma vez, no começo.
-
-Confira onde você está: `git branch --show-current` deve mostrar o nome da branch da issue.
 
 ---
 
@@ -84,10 +82,10 @@ git push
 ```
 
 Veja os detalhes de estilização em [`MANUAL-FRONTEND.md`](MANUAL-FRONTEND.md). Antes de abrir o PR, rode
-`cd frontend && yarn test` (principalmente o teste de cores).
+`cd frontend && yarn test` (principalmente o teste de cores) e `git merge origin/main`.
 
-**No primeiro `git push`, o cartão vai para *Em andamento*.** Dá para ver o resultado na aba *Actions* do
-repositório (workflow **Kanban**) e no quadro, em até 1 minuto.
+O cartão já foi para *Em andamento* quando você criou a branch. Dá para ver a execução na aba *Actions* do
+repositório (workflow **Kanban**) e o resultado no quadro, em até 1 minuto.
 
 ---
 
@@ -120,6 +118,7 @@ Ainda não terminou, mas quer mostrar? Abra como **rascunho** (*Draft*): `gh pr 
 
 ## 6. Revisão e merge
 
+- O PR só pode ser mergeado com **todos os checks verdes**. Se algum falhar, corrija na mesma branch.
 - O **outro dev de frontend** revisa. Responda os comentários com novos commits **na mesma branch** (o
   cartão continua em *Em revisão*) e resolva as conversas (*Resolve conversation*), porque a `main` exige
   todas resolvidas.
@@ -137,12 +136,11 @@ Ainda não terminou, mas quer mostrar? Abra como **rascunho** (*Draft*): `gh pr 
 | Erro | Efeito | Como evitar |
 |---|---|---|
 | **Renomear a branch** | O workflow não acha a issue pelo nome | Não renomeie. Se precisar, escreva `Closes #N` no PR |
-| Criar a **própria branch** com outro nome | Idem, e a branch não aparece em *Development* | Use a branch que a issue já traz |
+| Criar a **própria branch** com outro nome (ou pelo botão *Create a branch* do site) | O Kanban não acha a issue pelo nome | Use `comecar_issue.sh` |
 | **Esquecer `Closes #N`** no PR | O cartão não vai para *Concluído* no merge e a issue não fecha | Sempre escreva. Se esqueceu, edite a descrição do PR |
 | Fazer **vários assuntos** no mesmo PR | Só uma issue é fechada | Um PR por issue |
 | Abrir o PR para outra branch que não a `main` | O workflow só enxerga PRs para a `main` | Base sempre `main` |
-| **Não fazer** `git merge origin/main` | O primeiro push não move o cartão | Faça no passo 3 |
-| Branch de **épico** (`epico/...`) | Épico não tem PR; ele fecha à mão quando todas as subtarefas fecharem | Feche o épico manualmente |
+| Querer branch para um **épico** (`EPICO:...`) | Épico não tem branch nem PR; ele só agrupa as subtarefas | Feche o épico à mão quando todas as subtarefas fecharem |
 
 ---
 
@@ -178,7 +176,7 @@ organização**. O token padrão do Actions (`GITHUB_TOKEN`) não tem. Sem o sec
    # cole o token quando pedir
    ```
 
-3. Teste: dê um push numa branch de issue que esteja em *Backlog* e confira se o cartão vai para *Em andamento*.
+3. Teste: rode `.github/helper/comecar_issue.sh N` numa issue que esteja em *Backlog* e confira se o cartão vai para *Em andamento*.
 
 **Sem criar token**, dá para ligar só a parte do **Concluído** com as automações nativas do quadro:
 abra o quadro → **⋯** → **Workflows** → ative **Item closed** e **Pull request merged**, ambos com
@@ -191,4 +189,4 @@ abra o quadro → **⋯** → **Workflows** → ative **Item closed** e **Pull r
 
 ## Resumo de uma linha
 
-**Pegue a branch da issue → `git merge origin/main` → commite e dê push → abra o PR para a `main` com `Closes #N` → revisão → merge.**
+**`comecar_issue.sh N` → commite e dê push → abra o PR para a `main` com `Closes #N` → todos os checks verdes → revisão → merge.**

@@ -1,6 +1,6 @@
 # Move os cartões do Kanban do Rocket-IN sozinho, conforme o que acontece no Git.
 #
-#   1º push numa branch style/*, feat/* ou epico/*   -> Em andamento (só se estava em Backlog)
+#   Branch style/* ou feat/* criada (ou 1º push nela)  -> Em andamento (só se estava em Backlog/Sprint Planning)
 #   Pull Request aberto ou "pronto para revisão"      -> Em revisão
 #   Pull Request voltado para rascunho ou fechado     -> Em andamento
 #   Pull Request com merge na main                    -> Concluído
@@ -16,8 +16,9 @@
 name: Kanban
 
 on:
+  create:
   push:
-    branches: ["style/**", "feat/**", "epico/**"]
+    branches: ["style/**", "feat/**"]
   pull_request_target:
     branches: [main]
     types: [opened, reopened, ready_for_review, converted_to_draft, closed]
@@ -36,6 +37,8 @@ concurrency:
 jobs:
   mover:
     name: Mover cartão
+    # `create` também dispara para tags; só interessam branches.
+    if: github.event_name != 'create' || github.ref_type == 'branch'
     runs-on: ubuntu-latest
     timeout-minutes: 5
     env:
@@ -73,7 +76,7 @@ jobs:
           issues=""
 
           case "$EVENT" in
-            push)
+            push|create)
               issues=$($helper from-branch "$PUSH_BRANCH")
               target="Em andamento"; mode="se-backlog"
               ;;
