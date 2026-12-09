@@ -347,10 +347,11 @@ Cada grupo de issues pertence a um *Milestone* com o mesmo número.
 | `dificuldade: média` | Uma tela completa ou vários componentes; alguma decisão de layout |
 | `dificuldade: difícil` | Mexe em estrutura, em página do Frappe (Jinja) ou em componente compartilhado |
 
-**Kanban.** O quadro do projeto fica na aba *Projects* da organização no GitHub e tem todas as issues, nas
-colunas *Backlog → Em andamento → Em revisão → Concluído*. Ao começar uma issue, mova o cartão para *Em
-andamento*; ao abrir o Pull Request, para *Em revisão*. Quando o PR com `Closes #N` entra na `main`, a issue
-fecha e o cartão vai para *Concluído*.
+**Kanban.** O quadro fica em <https://github.com/orgs/IN-Junior-UFF/projects/16> e tem todas as issues, nas
+colunas *Backlog → Sprint Planning → Em andamento → Em revisão → Concluído*. **O cartão se move sozinho**:
+o primeiro `git push` na branch da issue leva para *Em andamento*, abrir o PR leva para *Em revisão* e o merge
+leva para *Concluído*. Para isso funcionar, **use a branch que a issue já traz** e escreva **`Closes #N`** na
+descrição do PR. O passo a passo completo está em [`docs/GUIA-GIT-E-KANBAN.md`](docs/GUIA-GIT-E-KANBAN.md).
 
 ## 9. Problemas comuns
 
@@ -372,6 +373,7 @@ fecha e o cartão vai para *Concluído*.
 | Documento | Para quê |
 |---|---|
 | [`docs/MANUAL-FRONTEND.md`](docs/MANUAL-FRONTEND.md) | **Leia antes de estilizar.** Como mexer na interface dentro desta arquitetura |
+| [`docs/GUIA-GIT-E-KANBAN.md`](docs/GUIA-GIT-E-KANBAN.md) | **Leia antes de começar uma issue.** Da branch ao merge, com o Kanban andando sozinho |
 | [`docs/ESCOPO-FIGMA-X-FRAPPE.md`](docs/ESCOPO-FIGMA-X-FRAPPE.md) | O que o Frappe já tem, o que falta e quem resolve |
 | [`AGENTS.md`](AGENTS.md) | Convenções técnicas do repositório |
 | [Documentação do Frappe Learning](https://docs.frappe.io/learning) | Referência oficial da base |
