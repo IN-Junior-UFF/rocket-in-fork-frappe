@@ -1,7 +1,8 @@
 # CI/CD do Rocket{IN}
 #
-# Pull Request para main  -> roda lint, testes e build do frontend.
-# Push na main            -> roda o mesmo e, se passar, faz o deploy no servidor.
+# Pull Request para develop ou main -> roda lint, testes e build do frontend.
+# Push na develop                   -> roda o mesmo (integração dos devs, sem deploy).
+# Push na main                      -> roda o mesmo e, se passar, faz o deploy no servidor (produção).
 # Execução manual         -> aba Actions > "Rocket-IN CI/CD" > Run workflow (também faz deploy).
 #
 # Os workflows herdados do Frappe (ci.yml, ui-tests.yml, linters.yml, etc.) pedem um runner chamado
@@ -32,9 +33,9 @@ name: Rocket-IN CI/CD
 
 on:
   pull_request:
-    branches: [main]
+    branches: [develop, main]
   push:
-    branches: [main]
+    branches: [develop, main]
   workflow_dispatch:
 
 # Um PR novo cancela a execução anterior do mesmo PR. Em main nunca cancela (não interromper deploy).

@@ -198,8 +198,8 @@ Em **outro terminal**:
 # Dependência do Learning
 pilot -b rocketin get-app https://github.com/frappe/payments
 
-# O nosso projeto (este repositório)
-pilot -b rocketin get-app https://github.com/IN-Junior-UFF/rocket-in --branch main
+# O nosso projeto (este repositório), na branch develop, onde o time trabalha
+pilot -b rocketin get-app https://github.com/IN-Junior-UFF/rocket-in --branch develop
 
 # Confira onde o app foi parar (esperado: apps/lms)
 ls ~/pilot/benches/rocketin/apps
@@ -299,15 +299,15 @@ espaçamento) não precisa, mas exige **print antes e depois** no Pull Request.
 
 ## 7. Fluxo de trabalho no Git
 
-O Pull Request vai para a branch **`main`**. Uma issue = uma branch = um Pull Request.
+O Pull Request vai para a branch **`develop`**. Uma issue = uma branch = um Pull Request. A **`main`** é a
+produção: só Davi ou Douglas levam a `develop` para a `main` (PR `develop` → `main`), e é isso que dispara o deploy.
 
-**A branch de cada issue já está criada e vinculada a ela** (aparece em *Development*, na lateral da issue, e o
-nome também está no corpo). Você não cria a branch: você a puxa e traz a `main` para dentro dela.
+**A branch é criada na hora em que você começa a issue**, a partir da `develop` atual (assim ela não nasce
+desatualizada). Um comando faz tudo: cria a branch com o nome certo, vincula à issue e entra nela.
 
 ```bash
-git fetch origin
-git checkout style/1002-1-login-tela-de-login-com-a-identidade-in   # o nome está na issue
-git merge origin/main                                               # traz o que já entrou na main
+git checkout develop && git pull
+.github/helper/comecar_issue.sh 4        # 4 = número da issue
 
 # ...trabalhe...
 
@@ -315,6 +315,8 @@ git add <arquivos>
 git commit -m "style(login): aplica a identidade visual na tela de login"
 git push
 ```
+
+Se a `develop` andar enquanto você trabalha, rode `git fetch origin && git merge origin/develop` antes de abrir o PR.
 
 Depois abra o Pull Request no GitHub, escreva `Closes #<número da issue>` na descrição e anexe
 os prints de antes e depois.
@@ -347,10 +349,11 @@ Cada grupo de issues pertence a um *Milestone* com o mesmo número.
 | `dificuldade: média` | Uma tela completa ou vários componentes; alguma decisão de layout |
 | `dificuldade: difícil` | Mexe em estrutura, em página do Frappe (Jinja) ou em componente compartilhado |
 
-**Kanban.** O quadro do projeto fica na aba *Projects* da organização no GitHub e tem todas as issues, nas
-colunas *Backlog → Em andamento → Em revisão → Concluído*. Ao começar uma issue, mova o cartão para *Em
-andamento*; ao abrir o Pull Request, para *Em revisão*. Quando o PR com `Closes #N` entra na `main`, a issue
-fecha e o cartão vai para *Concluído*.
+**Kanban.** O quadro fica em <https://github.com/orgs/IN-Junior-UFF/projects/16> e tem todas as issues, nas
+colunas *Backlog → Sprint Planning → Em andamento → Em revisão → Concluído*. **O cartão se move sozinho**:
+começar a issue (`comecar_issue.sh`) leva para *Em andamento*, abrir o PR leva para *Em revisão* e o merge
+leva para *Concluído*. Para isso funcionar, **crie a branch com `comecar_issue.sh`** e escreva **`Closes #N`** na
+descrição do PR. O passo a passo completo está em [`docs/GUIA-GIT-E-KANBAN.md`](docs/GUIA-GIT-E-KANBAN.md).
 
 ## 9. Problemas comuns
 
@@ -372,6 +375,7 @@ fecha e o cartão vai para *Concluído*.
 | Documento | Para quê |
 |---|---|
 | [`docs/MANUAL-FRONTEND.md`](docs/MANUAL-FRONTEND.md) | **Leia antes de estilizar.** Como mexer na interface dentro desta arquitetura |
+| [`docs/GUIA-GIT-E-KANBAN.md`](docs/GUIA-GIT-E-KANBAN.md) | **Leia antes de começar uma issue.** Da branch ao merge, com o Kanban andando sozinho |
 | [`docs/ESCOPO-FIGMA-X-FRAPPE.md`](docs/ESCOPO-FIGMA-X-FRAPPE.md) | O que o Frappe já tem, o que falta e quem resolve |
 | [`AGENTS.md`](AGENTS.md) | Convenções técnicas do repositório |
 | [Documentação do Frappe Learning](https://docs.frappe.io/learning) | Referência oficial da base |
