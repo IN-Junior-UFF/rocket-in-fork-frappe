@@ -79,7 +79,9 @@
 			<SettingAction
 				:label="__('Export course')"
 				:summary="
-					__('Download a zip you can import on another Frappe Learning site.')
+					__(
+						'Download a zip you can import on another Academia de Lobinhos site.'
+					)
 				"
 				:action="__('Export')"
 				@click="actions.exportCourse()"

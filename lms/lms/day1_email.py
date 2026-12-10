@@ -75,7 +75,7 @@ class Day1Email:
 				"create_course",
 				_("Your first course is one step away"),
 				_(
-					"I noticed you set up Frappe Learning yesterday. The next step is your first course: give it a name and add a lesson, and it starts taking shape."
+					"I noticed you set up Academia de Lobinhos yesterday. The next step is your first course: give it a name and add a lesson, and it starts taking shape."
 				),
 				_("Create your course"),
 				"courses/new",

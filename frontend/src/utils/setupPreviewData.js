@@ -1,6 +1,7 @@
-// A sample course and batch for the setup preview, by the answer to "Where will you be using
-// Frappe Learning?". Shaped like the rows CourseCard and BatchCard get from the server. Before
-// the owner lands on the site, the preview swaps them for the site's own demo course and batch.
+// Um curso e uma turma de exemplo para a prévia do setup, conforme a resposta de
+// "Where will you be using Academia de Lobinhos?". Têm o formato das linhas que
+// CourseCard e BatchCard recebem do servidor. Antes de o dono chegar ao site, a
+// prévia as troca pelo curso e pela turma de demonstração do próprio site.
 
 // Tools whose content comes in best from a spreadsheet.
 export const SPREADSHEET_TOOLS = ['Spreadsheets', 'Google Drive', 'Notion']
