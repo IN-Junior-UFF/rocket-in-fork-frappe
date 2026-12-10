@@ -18,7 +18,7 @@ Este guia mostra como pegar uma issue, trabalhar na branch dela e entregar, de u
 | Abre o PR como **rascunho** (*Draft*) | continua **Em andamento** |
 | Marca o rascunho como **pronto para revisão** | **Em revisão** |
 | Volta o PR para rascunho, ou fecha o PR **sem** merge | **Em andamento** |
-| O PR tem **merge** na `main` | **Concluído** (e a issue fecha) |
+| O PR tem **merge** na `develop` | **Concluído** (e a issue é fechada) |
 | A issue é **fechada** de qualquer forma | **Concluído** |
 | A issue é **reaberta** | **Em andamento** |
 
@@ -39,14 +39,14 @@ O que liga tudo isso são **duas coisas que você precisa respeitar**:
 2. Confira se a issue tem **Depende de: #N**. Se a dependência ainda não foi para *Concluído*, comece por ela
    ou combine com o outro dev.
 
-## 3. Começando: a branch nasce agora, da `main` atual
+## 3. Começando: a branch nasce agora, da `develop` atual
 
-A branch **não é criada antes**. Ela é criada **no momento em que você começa**, a partir da `main` mais
+A branch **não é criada antes**. Ela é criada **no momento em que você começa**, a partir da `develop` mais
 recente, para nunca nascer desatualizada. Um comando faz tudo (cria a branch com o nome certo, vincula à
 issue e já entra nela):
 
 ```bash
-git checkout main && git pull                    # só para o seu clone estar em dia
+git checkout develop && git pull                 # só para o seu clone estar em dia
 .github/helper/comecar_issue.sh 4                # 4 = número da issue
 ```
 
@@ -55,18 +55,18 @@ para **Em andamento** na hora. A branch aparece na lateral da issue, em **Develo
 
 Confira onde você está: `git branch --show-current` deve mostrar algo como `style/1002-1-login-tela-de-login-com-a-identidade-in`.
 
-**Alternativa sem o script:** `gh issue develop 4 --name style/1002-1-login-tela-de-login --base main --checkout`.
+**Alternativa sem o script:** `gh issue develop 4 --name style/1002-1-login-tela-de-login --base develop --checkout`.
 O nome tem que seguir **`tipo/número-resumo`** (`style/` ou `feat/`, o número da issue, um resumo), senão o Kanban
 não acha a issue. **Evite o botão *Create a branch* do site**: ele sugere um nome que começa pelo número da issue e
 o Kanban não reconhece.
 
-### E se a `main` andar enquanto eu trabalho?
+### E se a `develop` andar enquanto eu trabalho?
 
-Branches ficam para trás quando o trabalho demora. Traga a `main` de vez em quando, principalmente antes de abrir o PR:
+Branches ficam para trás quando o trabalho demora. Traga a `develop` de vez em quando, principalmente antes de abrir o PR:
 
 ```bash
 git fetch origin
-git merge origin/main        # resolva conflitos se houver, depois: git push
+git merge origin/develop     # resolva conflitos se houver, depois: git push
 ```
 
 ---
@@ -82,7 +82,7 @@ git push
 ```
 
 Veja os detalhes de estilização em [`MANUAL-FRONTEND.md`](MANUAL-FRONTEND.md). Antes de abrir o PR, rode
-`cd frontend && yarn test` (principalmente o teste de cores) e `git merge origin/main`.
+`cd frontend && yarn test` (principalmente o teste de cores) e `git merge origin/develop`.
 
 O cartão já foi para *Em andamento* quando você criou a branch. Dá para ver a execução na aba *Actions* do
 repositório (workflow **Kanban**) e o resultado no quadro, em até 1 minuto.
@@ -92,7 +92,7 @@ repositório (workflow **Kanban**) e o resultado no quadro, em até 1 minuto.
 ## 5. Abrindo o Pull Request
 
 ```bash
-gh pr create --base main --title "style(login): aplica a identidade visual na tela de login" \
+gh pr create --base develop --title "style(login): aplica a identidade visual na tela de login" \
   --body "Closes #4
 
 ## O que mudou
@@ -102,7 +102,7 @@ gh pr create --base main --title "style(login): aplica a identidade visual na te
 (prints do desktop e do celular)"
 ```
 
-Ou pelo site: aba *Pull requests* → *New pull request* → base **`main`**, compare com a sua branch.
+Ou pelo site: aba *Pull requests* → *New pull request* → base **`develop`**, compare com a sua branch.
 
 Obrigatório na descrição:
 
@@ -120,14 +120,14 @@ Ainda não terminou, mas quer mostrar? Abra como **rascunho** (*Draft*): `gh pr 
 
 - O PR só pode ser mergeado com **todos os checks verdes**. Se algum falhar, corrija na mesma branch.
 - O **outro dev de frontend** revisa. Responda os comentários com novos commits **na mesma branch** (o
-  cartão continua em *Em revisão*) e resolva as conversas (*Resolve conversation*), porque a `main` exige
-  todas resolvidas.
-- A `main` exige **1 aprovação** de outra pessoa. Você não aprova o próprio PR.
+  cartão continua em *Em revisão*) e resolva as conversas (*Resolve conversation*), porque é a regra do time.
+- Precisa de **1 aprovação** de outra pessoa do time. Você não aprova o próprio PR.
 - Com a aprovação, faça o **merge** (squash). Ao mergear, a issue fecha e o cartão vai para **Concluído**.
-- Depois do merge, **apague a branch** (o GitHub oferece o botão) e volte para a `main`:
-  `git checkout main && git pull`.
+- Depois do merge, **apague a branch** (o GitHub oferece o botão) e volte para a `develop`:
+  `git checkout develop && git pull`.
 
-> A branch de entrega é a **`main`** (este repositório não usa `develop`).
+> **`develop`** é onde os devs integram o trabalho. **`main`** é a produção: só Davi ou Douglas levam a `develop` para a
+> `main`, com um PR `develop` → `main`, e é esse push na `main` que dispara o deploy. Não abra PR de issue direto para a `main`.
 
 ---
 
@@ -139,7 +139,7 @@ Ainda não terminou, mas quer mostrar? Abra como **rascunho** (*Draft*): `gh pr 
 | Criar a **própria branch** com outro nome (ou pelo botão *Create a branch* do site) | O Kanban não acha a issue pelo nome | Use `comecar_issue.sh` |
 | **Esquecer `Closes #N`** no PR | O cartão não vai para *Concluído* no merge e a issue não fecha | Sempre escreva. Se esqueceu, edite a descrição do PR |
 | Fazer **vários assuntos** no mesmo PR | Só uma issue é fechada | Um PR por issue |
-| Abrir o PR para outra branch que não a `main` | O workflow só enxerga PRs para a `main` | Base sempre `main` |
+| Abrir o PR para outra branch que não a `develop` | O workflow só enxerga PRs para `develop` e `main`, e a issue não fecha | Base sempre `develop` |
 | Querer branch para um **épico** (`EPICO:...`) | Épico não tem branch nem PR; ele só agrupa as subtarefas | Feche o épico à mão quando todas as subtarefas fecharem |
 
 ---
@@ -189,4 +189,4 @@ abra o quadro → **⋯** → **Workflows** → ative **Item closed** e **Pull r
 
 ## Resumo de uma linha
 
-**`comecar_issue.sh N` → commite e dê push → abra o PR para a `main` com `Closes #N` → todos os checks verdes → revisão → merge.**
+**`comecar_issue.sh N` → commite e dê push → abra o PR para a `develop` com `Closes #N` → todos os checks verdes → revisão → merge.**

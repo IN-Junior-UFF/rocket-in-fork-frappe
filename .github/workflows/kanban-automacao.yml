@@ -3,7 +3,7 @@
 #   Branch style/* ou feat/* criada (ou 1º push nela)  -> Em andamento (só se estava em Backlog/Sprint Planning)
 #   Pull Request aberto ou "pronto para revisão"      -> Em revisão
 #   Pull Request voltado para rascunho ou fechado     -> Em andamento
-#   Pull Request com merge na main                    -> Concluído
+#   Pull Request com merge na develop (ou main)       -> Concluído (e a issue é fechada)
 #   Issue fechada                                     -> Concluído
 #   Issue reaberta                                    -> Em andamento
 #
@@ -20,7 +20,7 @@ on:
   push:
     branches: ["style/**", "feat/**"]
   pull_request_target:
-    branches: [main]
+    branches: [develop, main]
     types: [opened, reopened, ready_for_review, converted_to_draft, closed]
   issues:
     types: [closed, reopened]
@@ -64,7 +64,7 @@ jobs:
             echo "go=true" >> "$GITHUB_OUTPUT"
           fi
 
-      # pull_request_target faz checkout da main (nunca do código do PR): só o script do repositório roda.
+      # pull_request_target faz checkout da branch-base do PR (nunca do código do PR): só o script do repositório roda.
       - uses: actions/checkout@v4
         if: steps.gate.outputs.go == 'true'
 
@@ -106,4 +106,9 @@ jobs:
           fi
           for n in $issues; do
             KANBAN_REPO="$REPO" "$helper" move "$n" "$target" $mode
+            # O GitHub só fecha issue por "Closes #N" quando o merge é na branch padrão (main).
+            # Como os devs entregam na develop, fechamos a issue aqui.
+            if [ "$EVENT" = "pull_request_target" ] && [ "$ACTION" = "closed" ] && [ "$PR_MERGED" = "true" ]; then
+              gh issue close "$n" -R "$REPO" --reason completed || true
+            fi
           done

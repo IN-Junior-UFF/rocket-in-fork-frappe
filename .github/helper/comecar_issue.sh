@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Começa uma issue: cria a branch dela A PARTIR DA main ATUAL, vincula à issue e entra nela.
+# Começa uma issue: cria a branch dela A PARTIR DA develop ATUAL, vincula à issue e entra nela.
 #
 #   .github/helper/comecar_issue.sh <nº da issue>
 #
 # Precisa do `gh` autenticado (gh auth login) e ser rodado dentro do clone do projeto.
-# A branch nasce de origin/main no momento em que você começa, então não nasce desatualizada.
+# A branch nasce de origin/develop no momento em que você começa, então não nasce desatualizada.
 # O nome segue o padrão tipo/número-resumo (ex.: style/1002-1-login-tela-de-login), que é o que
 # o Kanban usa para achar a issue. Se a branch da issue já existir, o script só entra nela.
 set -euo pipefail
@@ -43,9 +43,9 @@ git fetch -q origin
 if git ls-remote --exit-code --heads origin "$name" >/dev/null 2>&1; then
   echo "A branch $name já existe: entrando nela."
   git checkout -q -B "$name" "origin/$name"
-  echo "Dica: se a main andou, rode 'git merge origin/main' antes de continuar."
+  echo "Dica: se a main andou, rode 'git merge origin/develop' antes de continuar."
 else
-  gh issue develop "$n" -R "$REPO" --name "$name" --base main --checkout
+  gh issue develop "$n" -R "$REPO" --name "$name" --base develop --checkout
 fi
 
 echo

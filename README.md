@@ -198,8 +198,8 @@ Em **outro terminal**:
 # Dependência do Learning
 pilot -b rocketin get-app https://github.com/frappe/payments
 
-# O nosso projeto (este repositório)
-pilot -b rocketin get-app https://github.com/IN-Junior-UFF/rocket-in --branch main
+# O nosso projeto (este repositório), na branch develop, onde o time trabalha
+pilot -b rocketin get-app https://github.com/IN-Junior-UFF/rocket-in --branch develop
 
 # Confira onde o app foi parar (esperado: apps/lms)
 ls ~/pilot/benches/rocketin/apps
@@ -299,13 +299,14 @@ espaçamento) não precisa, mas exige **print antes e depois** no Pull Request.
 
 ## 7. Fluxo de trabalho no Git
 
-O Pull Request vai para a branch **`main`**. Uma issue = uma branch = um Pull Request.
+O Pull Request vai para a branch **`develop`**. Uma issue = uma branch = um Pull Request. A **`main`** é a
+produção: só Davi ou Douglas levam a `develop` para a `main` (PR `develop` → `main`), e é isso que dispara o deploy.
 
-**A branch é criada na hora em que você começa a issue**, a partir da `main` atual (assim ela não nasce
+**A branch é criada na hora em que você começa a issue**, a partir da `develop` atual (assim ela não nasce
 desatualizada). Um comando faz tudo: cria a branch com o nome certo, vincula à issue e entra nela.
 
 ```bash
-git checkout main && git pull
+git checkout develop && git pull
 .github/helper/comecar_issue.sh 4        # 4 = número da issue
 
 # ...trabalhe...
@@ -315,7 +316,7 @@ git commit -m "style(login): aplica a identidade visual na tela de login"
 git push
 ```
 
-Se a `main` andar enquanto você trabalha, rode `git fetch origin && git merge origin/main` antes de abrir o PR.
+Se a `develop` andar enquanto você trabalha, rode `git fetch origin && git merge origin/develop` antes de abrir o PR.
 
 Depois abra o Pull Request no GitHub, escreva `Closes #<número da issue>` na descrição e anexe
 os prints de antes e depois.
