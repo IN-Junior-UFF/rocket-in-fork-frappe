@@ -8,6 +8,20 @@ html {
 	color-scheme: light;
 }
 
+/* Títulos de página (h1) e de seção (h2) usam a fonte de display (Orbitron), como
+   no Figma. O h3 fica de fora de propósito: é o título de cartões e de blocos
+   menores, que o Figma mostra em Inter. O texto que o instrutor escreve (aulas,
+   tarefas, respostas do chat) mantém a fonte do corpo, para os títulos dele
+   continuarem legíveis. Um título que não seja h1 ou h2 recebe `font-display`
+   na mão. */
+h1,
+h2 {
+	@apply font-display;
+}
+:where(.prose, .ProseMirror) :is(h1, h2) {
+	font-family: inherit;
+}
+
 /* lucide-vue-next defaults to stroke 2; match frappe-ui's own 1.5 icons. */
 svg.lucide {
 	stroke-width: 1.5;
