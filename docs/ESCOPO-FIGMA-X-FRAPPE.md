@@ -122,3 +122,5 @@ que se vê pertencem à organização original. No nosso repositório, esses job
 esperando por uma máquina que não existe (**verificar** na primeira execução).
 Isso é o `EPICO:4000`, atribuído a Davi e Douglas. O arquivo de CI/CD já foi criado em
 `.github/workflows/rocketin-ci-cd.yml` e precisa ser revisado e ativado por eles.
+O deploy publica uma imagem Docker no GitHub Container Registry e puxa essa imagem na VPS por SSH (o mesmo modelo
+dos outros projetos da IN). O passo a passo está em [`DEPLOY.md`](DEPLOY.md).

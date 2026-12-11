@@ -18,6 +18,7 @@ earn certificates.
 | Path | What lives there |
 |---|---|
 | `lms/lms/doctype/` | The DocTypes and their controllers |
+| `Dockerfile`, `deploy/` | Imagem de produção (Frappe + este código) e o que vai para a VPS: compose, scripts de deploy. Veja `docs/DEPLOY.md` |
 | `lms/lms/api.py` | Whitelisted methods the frontend calls |
 | `lms/lms/utils.py` | Reads for lists and pages: courses, batches, quizzes, progress |
 | `lms/lms/permissions.py` | Who may read, change or enroll in courses, batches, lessons and assessments |

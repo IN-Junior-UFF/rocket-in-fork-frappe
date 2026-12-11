@@ -1,0 +1,16 @@
+# Contexto do build da imagem de produção (Dockerfile na raiz).
+.git
+.github
+.venv
+**/node_modules
+**/__pycache__
+**/*.pyc
+.pytest_cache
+e2e
+docs
+skills
+yarn-error.log
+# Saída de build: a imagem gera de novo.
+frontend/dist
+lms/public/frontend
+lms/www/_lms.html

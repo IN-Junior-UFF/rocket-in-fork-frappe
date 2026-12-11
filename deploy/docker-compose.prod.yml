@@ -1,0 +1,165 @@
+# Rocket{IN} (Frappe Learning) na VPS da infra. Copiado para /home/deploy/projetos/rocket-in pelo workflow.
+#
+# O banco é o MariaDB do injunior-infra (host `mariadb`, rede da infra): este arquivo não sobe banco.
+# Os serviços levam o prefixo `rocketin-` porque os que falam com o banco entram na `injunior-network`,
+# compartilhada com outros projetos, e nomes como `backend` ou `worker` colidiriam lá.
+# Só o frontend (nginx do Frappe, porta 8080) é alcançado pelo Caddy da infra.
+
+name: rocket-in
+
+x-app: &app
+  image: ${IMAGE:-ghcr.io/in-junior-uff/rocket-in:latest}
+  restart: unless-stopped
+  volumes:
+    - sites:/home/frappe/frappe-bench/sites
+    - logs:/home/frappe/frappe-bench/logs
+
+x-after-configurator: &after_configurator
+  depends_on:
+    rocketin-configurator:
+      condition: service_completed_successfully
+
+# Quem conecta no MariaDB da infra entra na rede dela; o resto fica só na rede interna do projeto.
+x-with-infra: &with_infra
+  rocketin: {}
+  injunior-network: {}
+
+services:
+  # Cache descartável: pode perder chaves (LRU), por isso não divide instância com a fila.
+  rocketin-redis-cache:
+    image: redis:8.6.3-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--maxmemory", "128mb", "--maxmemory-policy", "allkeys-lru", "--save", "", "--appendonly", "no"]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 160M
+    networks:
+      - rocketin
+
+  rocketin-redis-queue:
+    image: redis:8.6.3-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redis-queue:/data
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 128M
+    networks:
+      - rocketin
+
+  rocketin-configurator:
+    <<: *app
+    restart: "no"
+    entrypoint: ["bash", "-c"]
+    command:
+      - >
+        ls -1 apps > sites/apps.txt &&
+        bench set-config -g db_host mariadb &&
+        bench set-config -gp db_port 3306 &&
+        bench set-config -g redis_cache redis://rocketin-redis-cache:6379 &&
+        bench set-config -g redis_queue redis://rocketin-redis-queue:6379 &&
+        bench set-config -g redis_socketio redis://rocketin-redis-queue:6379 &&
+        bench set-config -gp socketio_port 9000 &&
+        bench set-config -g default_site "$$SITE_NAME"
+    environment:
+      SITE_NAME: ${SITE_NAME:-learn.injunior.dev}
+    depends_on:
+      - rocketin-redis-cache
+      - rocketin-redis-queue
+    networks:
+      - rocketin
+
+  rocketin-backend:
+    <<: [*app, *after_configurator]
+    environment:
+      GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-4}
+      GUNICORN_TIMEOUT: "120"
+    healthcheck:
+      # Só confere que o gunicorn aceita conexão: o site pode ainda não existir no primeiro deploy.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8000"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 1G
+    networks: *with_infra
+
+  rocketin-websocket:
+    <<: [*app, *after_configurator]
+    command: ["node", "/home/frappe/frappe-bench/apps/frappe/socketio.js"]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 192M
+    networks:
+      - rocketin
+
+  rocketin-worker:
+    <<: [*app, *after_configurator]
+    command: ["bench", "worker", "--queue", "short,default,long"]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.75"
+          memory: 512M
+    networks: *with_infra
+
+  rocketin-scheduler:
+    <<: [*app, *after_configurator]
+    command: ["bench", "schedule"]
+    deploy:
+      resources:
+        limits:
+          cpus: "0.25"
+          memory: 256M
+    networks: *with_infra
+
+  rocketin-frontend:
+    <<: *app
+    command: ["nginx-entrypoint.sh"]
+    environment:
+      BACKEND: rocketin-backend:8000
+      SOCKETIO: rocketin-websocket:9000
+      FRAPPE_SITE_NAME_HEADER: ${SITE_NAME:-learn.injunior.dev}
+      NGINX_LISTEN_PORT: "8080"
+      UPSTREAM_REAL_IP_ADDRESS: 172.16.0.0/12
+      UPSTREAM_REAL_IP_HEADER: X-Forwarded-For
+      UPSTREAM_REAL_IP_RECURSIVE: "on"
+      TRUST_UPSTREAM_FORWARDED_PROTO: "on"
+      PROXY_READ_TIMEOUT: "120"
+      CLIENT_MAX_BODY_SIZE: 50m
+    depends_on:
+      - rocketin-backend
+      - rocketin-websocket
+    deploy:
+      resources:
+        limits:
+          cpus: "0.5"
+          memory: 128M
+    networks:
+      rocketin: {}
+      injunior-network:
+        aliases:
+          - ${FRONTEND_ALIAS:-rocketin-frontend}
+
+volumes:
+  sites:
+  logs:
+  redis-queue:
+
+networks:
+  rocketin:
+  injunior-network:
+    external: true
+    name: ${INFRA_NETWORK:-injunior-infra_injunior-network}

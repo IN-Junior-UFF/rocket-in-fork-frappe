@@ -9,23 +9,32 @@
 # A limpeza dos herdados é a tarefa EPICO:4000 / FEAT:4000-3.
 #
 # ---------------------------------------------------------------------------------------------
-# CONFIGURAÇÃO DO DEPLOY (feita uma vez por quem cuida do deploy: Davi ou Douglas)
+# COMO O DEPLOY FUNCIONA
 #
-# 1. Settings > Environments > New environment: "production".
-#    Em "Required reviewers", adicione Davi e Douglas: o deploy só roda depois que um deles aprovar.
-# 2. Settings > Secrets and variables > Actions > Secrets (do ambiente "production"):
-#      DEPLOY_HOST         endereço do servidor (IP ou domínio)
-#      DEPLOY_USER         usuário SSH dono do bench (o mesmo que roda o pilot)
-#      DEPLOY_SSH_KEY      chave PRIVADA SSH dedicada ao deploy (crie uma só para isto)
-#      DEPLOY_KNOWN_HOSTS  saída de:  ssh-keyscan -H <host>   (feita de um lugar confiável)
-#      DEPLOY_BENCH_NAME   nome do bench no servidor (ex.: rocketin)
-#      DEPLOY_SITE         nome do site Frappe (ex.: cursos.injunior.com.br)
-#    Opcionais (Variables): DEPLOY_PORT (padrão 22) e DEPLOY_HEALTHCHECK_URL
-#      (ex.: https://cursos.injunior.com.br/api/method/ping).
+# 1. O job `imagem` constrói a imagem Docker (Dockerfile na raiz: Frappe + Payments + este código) e a
+#    publica no GitHub Container Registry: ghcr.io/in-junior-uff/rocket-in:sha-<commit> (e :latest).
+# 2. O job `deploy` abre UMA conexão SSH na VPS e roda deploy/scripts/deploy.sh <imagem>: pull da imagem,
+#    sobe os containers (docker-compose.prod.yml) e aplica as migrações. O mesmo script serve para rollback:
+#    ./scripts/deploy.sh ghcr.io/in-junior-uff/rocket-in:sha-<commit antigo>
+#
+# CONFIGURAÇÃO (feita uma vez por quem cuida do deploy: Davi ou Douglas)
+#
+# 1. Settings > Environments > "production" > "Required reviewers": adicione Davi e Douglas. O job `deploy`
+#    só roda depois que um deles aprovar. (A imagem é publicada antes, mas nada vai para o servidor.)
+# 2. Secrets de Actions. São os mesmos que os outros projetos da IN usam para a VPS da infra e já existem
+#    na organização (confirme que o repositório tem acesso: Organization settings > Secrets):
+#      NEW_VPS_HOST   endereço da VPS
+#      NEW_VPS_PORT   porta SSH
+#      NEW_VPS_USER   usuário SSH (o `deploy`, dono de /home/deploy/projetos)
+#      NEW_VPS_KEY    chave PRIVADA SSH do deploy
+#    Opcional (Variables): DEPLOY_HEALTHCHECK_URL (ex.: https://learn.injunior.dev/api/method/ping).
 # 3. Sem os secrets, o job de deploy termina com um aviso e NÃO falha o workflow.
+# 4. Na VPS, uma vez: crie /home/deploy/projetos/rocket-in/.env a partir de deploy/.env.example (chmod 600).
+#    Depois do primeiro deploy, rode ./scripts/create-site.sh nessa pasta para criar o site.
+#    O MariaDB é o do injunior-infra (serviço `mariadb`): ele precisa estar no ar.
 #
-# O servidor precisa já ter: o pilot instalado, o bench em produção (pilot setup production), o app
-# `lms` clonado deste repositório, na branch main, em ~/pilot/benches/<bench>/apps/lms.
+# A imagem no GHCR é privada: o login na VPS usa o GITHUB_TOKEN do próprio job, só durante o pull
+# (expira junto com o job). Nenhum token permanente fica no servidor.
 # ---------------------------------------------------------------------------------------------
 
 name: Rocket-IN CI/CD
@@ -115,34 +124,92 @@ jobs:
         working-directory: apps/lms/frontend
         run: yarn build
 
-  deploy:
-    name: Deploy (produção)
+  imagem:
+    name: Imagem Docker (GHCR)
     needs: [lint, frontend]
     if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      packages: write
+    outputs:
+      image: ${{ steps.image.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # O build do Frappe (bench + node_modules do LMS) não cabe no disco padrão do runner.
+      - name: Liberar disco do runner
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL /usr/local/share/boost
+          docker system prune -af > /dev/null
+          df -h /
+
+      # O GHCR exige o nome em minúsculas (a organização é IN-Junior-UFF).
+      - name: Nome da imagem
+        id: image
+        run: |
+          repo="ghcr.io/${GITHUB_REPOSITORY,,}"
+          echo "repo=$repo" >> "$GITHUB_OUTPUT"
+          echo "image=$repo:sha-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        id: meta
+        with:
+          images: ${{ steps.image.outputs.repo }}
+          tags: |
+            type=sha,prefix=sha-,format=short
+            type=raw,value=latest
+
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      # A VPS é amd64. O deploy usa a tag sha-<commit> (imutável, serve para rollback), nunca :latest.
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=min
+
+  deploy:
+    name: Deploy (produção)
+    needs: imagem
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     environment: production
     # Nunca dois deploys ao mesmo tempo, e nunca interromper um em andamento.
     concurrency:
       group: deploy-production
       cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
     env:
-      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
-      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
-      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
-      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
-      DEPLOY_BENCH_NAME: ${{ secrets.DEPLOY_BENCH_NAME }}
-      DEPLOY_SITE: ${{ secrets.DEPLOY_SITE }}
-      DEPLOY_PORT: ${{ vars.DEPLOY_PORT }}
+      VPS_HOST: ${{ secrets.NEW_VPS_HOST }}
+      VPS_PORT: ${{ secrets.NEW_VPS_PORT }}
+      VPS_USER: ${{ secrets.NEW_VPS_USER }}
+      VPS_KEY: ${{ secrets.NEW_VPS_KEY }}
       DEPLOY_HEALTHCHECK_URL: ${{ vars.DEPLOY_HEALTHCHECK_URL }}
+      PROJECT_DIR: /home/deploy/projetos/${{ github.event.repository.name }}
     steps:
+      - uses: actions/checkout@v4
+
       # `secrets` não pode ser lido em `if:`, então a checagem é feita aqui.
       - name: Verificar configuração do deploy
         id: config
         run: |
           missing=""
-          for name in DEPLOY_HOST DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_KNOWN_HOSTS DEPLOY_BENCH_NAME DEPLOY_SITE; do
-            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          for name in VPS_HOST VPS_PORT VPS_USER VPS_KEY; do
+            if [ -z "${!name}" ]; then missing="$missing NEW_${name}"; fi
           done
           if [ -n "$missing" ]; then
             echo "::notice title=Deploy ignorado::Secrets ausentes:$missing. Veja o cabeçalho de .github/workflows/rocketin-ci-cd.yml."
@@ -151,50 +218,26 @@ jobs:
             echo "ready=true" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Publicar no servidor via SSH
+      # Uma conexão só (o UFW da VPS limita a porta SSH a 6 conexões em 30 s por IP). Pelo stdin vão o
+      # token do GHCR (1ª linha, expira com o job) e um tar com o compose e os scripts de deploy/.
+      # Na VPS, scripts/deploy.sh faz o pull da imagem, sobe os containers e roda as migrações.
+      - name: Puxar a imagem na VPS
         if: steps.config.outputs.ready == 'true'
         env:
-          SHA: ${{ github.sha }}
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GHCR_USER: ${{ github.actor }}
+          IMAGE: ${{ needs.imagem.outputs.image }}
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
-          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KEY" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-
-          ssh -i ~/.ssh/deploy_key -p "${DEPLOY_PORT:-22}" \
-            -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes \
-            "$DEPLOY_USER@$DEPLOY_HOST" \
-            bash -s -- "$DEPLOY_BENCH_NAME" "$DEPLOY_SITE" "$SHA" <<'REMOTE'
-          set -euo pipefail
-          BENCH_NAME="$1"; SITE="$2"; SHA="$3"
-          export PATH="$HOME/pilot/bin:$HOME/.local/bin:$PATH"
-          APP_DIR="$HOME/pilot/benches/$BENCH_NAME/apps/lms"
-
-          echo "==> Atualizando o código para $SHA"
-          cd "$APP_DIR"
-          git fetch --prune origin main
-          git checkout main
-          # Só avança. Se o servidor tiver divergido (edição manual), o deploy para aqui.
-          git merge --ff-only "$SHA"
-
-          echo "==> Backup do banco antes de migrar"
-          pilot -b "$BENCH_NAME" frappe --site "$SITE" backup
-
-          echo "==> Build dos assets (inclui o frontend)"
-          pilot -b "$BENCH_NAME" build --apps lms --force
-
-          echo "==> Migrações"
-          pilot -b "$BENCH_NAME" frappe --site "$SITE" migrate
-
-          echo "==> Reiniciando"
-          pilot -b "$BENCH_NAME" restart
-          REMOTE
+          trap 'rm -f ~/.ssh/deploy_key' EXIT
+          remote="set -euo pipefail; IFS= read -r GHCR_TOKEN; mkdir -p '$PROJECT_DIR'; tar xzf - -C '$PROJECT_DIR'; cd '$PROJECT_DIR'; test -f .env || { echo 'Falta .env em $PROJECT_DIR (veja .env.example)' >&2; exit 1; }; chmod +x scripts/*.sh; GHCR_TOKEN=\"\$GHCR_TOKEN\" GHCR_USER='$GHCR_USER' ./scripts/deploy.sh '$IMAGE'"
+          { printf '%s\n' "$GHCR_TOKEN"; tar czf - -C deploy docker-compose.prod.yml .env.example scripts; } \
+            | ssh -i ~/.ssh/deploy_key -p "$VPS_PORT" -o IdentitiesOnly=yes -o StrictHostKeyChecking=accept-new \
+                "$VPS_USER@$VPS_HOST" "$remote"
 
       - name: Verificar se o site respondeu
         if: steps.config.outputs.ready == 'true' && env.DEPLOY_HEALTHCHECK_URL != ''
         run: curl --fail --silent --show-error --retry 10 --retry-delay 5 --retry-all-errors --output /dev/null "$DEPLOY_HEALTHCHECK_URL"
-
-      - name: Limpar a chave SSH
-        if: always()
-        run: rm -f ~/.ssh/deploy_key
