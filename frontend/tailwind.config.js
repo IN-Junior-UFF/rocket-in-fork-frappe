@@ -31,6 +31,17 @@ export default {
 	],
 	theme: {
 		extend: {
+			// Títulos: Orbitron. O corpo continua na Inter, que o frappe-ui já traz e
+			// aplica no <html>. Enquanto a Orbitron não carrega, o título usa a mesma Inter.
+			fontFamily: {
+				display: [
+					'"Orbitron Variable"',
+					'InterVar',
+					'ui-sans-serif',
+					'system-ui',
+					'sans-serif',
+				],
+			},
 			strokeWidth: {
 				1.5: '1.5',
 			},

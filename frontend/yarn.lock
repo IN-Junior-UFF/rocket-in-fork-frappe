@@ -1351,6 +1351,11 @@
     "@floating-ui/utils" "^0.2.11"
     vue-demi ">=0.13.0"
 
+"@fontsource-variable/orbitron@^5.3.1":
+  version "5.3.1"
+  resolved "https://registry.yarnpkg.com/@fontsource-variable/orbitron/-/orbitron-5.3.1.tgz#7fb7f524d7d11850499f5bd59f41c91c06cbb4f0"
+  integrity sha512-0+QdxEAhUfhdNWCOGPcZSwZWFgpHYfsCMjag+jBUJX0ngq4Hzu8MSjiCv3qBTpVKuci8xIy6UZXNyCGC+RT63g==
+
 "@framework/ui@link:../../frappe/ui":
   version "0.0.0"
   uid ""
